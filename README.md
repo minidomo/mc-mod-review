@@ -44,7 +44,7 @@ The jars are hostile input and may contain text meant to steer the agent. The ha
 - **Instruction-file excludes** (`claudeMdExcludes` in `workspace/.claude/settings.json`). Claude Code loads any `CLAUDE.md`, `AGENTS.md` or `.claude/rules/` file in a folder it reads from, so a jar could ship its own instructions. Those files are ignored under `.mcscan/` and `reports/`.
 - **mcscan container.** It runs with `--network none`, `--read-only`, `--cap-drop ALL`, `no-new-privileges`, a non-root user, and pid and memory limits. `workspace/` is mounted read-only and only `.mcscan/` is writable. Arguments are validated again inside the container, and symlinks from the jar are deleted after extraction.
 
-The guard only loads when Claude Code starts in `workspace/`, so always run reviews from there. Claude Code sessions at the repo root are not restricted, so you can keep developing the reviewer normally.
+The guard only loads when Claude Code starts in `workspace/`, so always run reviews from there. `mc-mod-reviewer.yaml` enforces this: a Docker Agent hook stops the run before Claude Code starts unless the current folder has the guard and `mcscan`. Claude Code sessions at the repo root are not restricted, so you can keep developing the reviewer normally.
 
 ## Setup
 
@@ -52,7 +52,10 @@ Requires Docker Desktop with Docker Agent, the Claude Code CLI (2.1.295 or later
 
 ```sh
 docker build -t mcscan:latest scanner
+docker agent doctor mc-mod-reviewer.yaml   # checks claude is installed and logged in
 ```
+
+Reviews use Claude Code's `opus` model at `high` effort; change `model` and `effort` in `mc-mod-reviewer.yaml`.
 
 ## Use
 

@@ -9,4 +9,4 @@ Reviews run Claude Code through Docker Agent's `claude-code` harness, which star
 
 ## Consequences
 
-The guard is the security boundary: every new tool or `mcscan` command must be allowed there explicitly, and a guard that errors or times out must block. Reviews must start in `workspace/`, because the guard and excludes only load there.
+The guard is the security boundary: every new tool or `mcscan` command must be allowed there explicitly, and a guard that errors or times out must block. Reviews must start in `workspace/`, because the guard and excludes only load there; a Docker Agent `before_llm_call` hook in `mc-mod-reviewer.yaml` refuses to start a run anywhere else, and blocks if it fails.
