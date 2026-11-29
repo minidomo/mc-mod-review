@@ -1,0 +1,29 @@
+# Minecraft mod security reviewer, using your Claude subscription through
+# Docker Agent's claude-code harness. No API key needed.
+#
+#   docker build -t mcscan:latest scanner          # once
+#   cd workspace                                    # put the jars here
+#   docker agent run ../mc-mod-reviewer.yaml "review mymod-1.0.jar"
+#
+# The harness runs your logged-in `claude` CLI in the current directory. All
+# reviewer behaviour lives in workspace/:
+#   AGENTS.md                  review instructions and report format
+#   .claude/agents/*.md        code and artifact analyst subagents
+#   .claude/settings.json      PreToolUse guard (.claude/hooks/guard.mjs)
+#   mcscan                     the only shell command allowed: a sandboxed
+#                              container with no network that unpacks,
+#                              decompiles and scans jars
+# The harness turns Claude Code's permission prompts off. The guard hook still
+# runs and only allows ./mcscan, reading inside workspace/, and writing to
+# workspace/reports/. Run it from workspace/ or the guard is not loaded.
+version: 16
+
+agents:
+  root:
+    description: Static security review of Minecraft mod jars (malware, token stealers, unsafe behaviour)
+    welcome_message: |
+      Minecraft mod security reviewer. Put the .jar in workspace/ and say e.g. "review mymod-1.0.jar"
+      (or "review every jar"). Reports go to workspace/reports/. The mod is never run.
+    harness:
+      type: claude-code
+      effort: high
