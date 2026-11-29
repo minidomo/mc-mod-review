@@ -40,7 +40,7 @@ The jars are hostile input and may contain text meant to steer the agent. The ha
   - Write and Edit under `workspace/reports/` only
   - subagents and todos
 
-  Everything else is denied: web, MCP, other shell commands, and edits to `.claude/`. If the guard crashes, or `node` is missing, the call is blocked.
+  Everything else is denied: web, MCP, other shell commands, and edits to `.claude/`. If the guard crashes, times out, or `node` is missing, the call is blocked.
 - **Instruction-file excludes** (`claudeMdExcludes` in `workspace/.claude/settings.json`). Claude Code loads any `CLAUDE.md`, `AGENTS.md` or `.claude/rules/` file in a folder it reads from, so a jar could ship its own instructions. Those files are ignored under `.mcscan/` and `reports/`.
 - **mcscan container.** It runs with `--network none`, `--read-only`, `--cap-drop ALL`, `no-new-privileges`, a non-root user, and pid and memory limits. `workspace/` is mounted read-only and only `.mcscan/` is writable. Arguments are validated again inside the container, and symlinks from the jar are deleted after extraction.
 
@@ -48,7 +48,7 @@ The guard only loads when Claude Code starts in `workspace/`, so always run revi
 
 ## Setup
 
-Requires Docker Desktop with Docker Agent, the Claude Code CLI (2.1.277 or later, which reads `AGENTS.md`) logged in to your subscription, and Node.js (for the guard).
+Requires Docker Desktop with Docker Agent, the Claude Code CLI (2.1.295 or later, which reads `AGENTS.md` and blocks the call when the guard fails) logged in to your subscription, and Node.js (for the guard).
 
 ```sh
 docker build -t mcscan:latest scanner
