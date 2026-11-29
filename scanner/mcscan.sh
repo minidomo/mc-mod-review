@@ -91,14 +91,15 @@ cmd_extract() {
   [[ -n "$comment" ]] && echo "  archive comment: $comment"
 
   hr "nested archives"
-  local depth=1 found=1
+  local depth=1 found=1 seq=0
   : > "$d/nested/index.tsv"
   local queue; queue=$(cd "$d/raw" && find . -type f \( -iname '*.jar' -o -iname '*.zip' -o -iname '*.litemod' \) | sed 's|^\./|raw/|')
   while [[ -n "$queue" && $depth -le $MAX_NEST_DEPTH ]]; do
     local next=""
     while IFS= read -r rel; do
       [[ -z "$rel" ]] && continue
-      local label; label=$(printf '%s' "$rel" | sed 's|^raw/||; s|^nested/||; s|[/]|__|g')
+      # Counter prefix: flattening alone maps lib/core.jar and lib__core.jar to one folder
+      local label; seq=$((seq + 1)); label=$(printf '%02d-%s' "$seq" "$(printf '%s' "$rel" | sed 's|^raw/||; s|^nested/||; s|[/]|__|g')")
       local out="$d/nested/$label"
       echo "- $rel (depth $depth) -> nested/$label"
       if zip_guard "$d/$rel"; then
