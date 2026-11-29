@@ -231,8 +231,9 @@ cmd_scan() {
   # Class constant pools as a fallback for code that failed to decompile.
   local rg_class=(rg -a -o -l --color never -g '*.class')
 
-  printf '%-9s %-20s %6s  %s\n' SEVERITY CATEGORY HITS FILES > "$d/scan-summary.txt"
-  local report="$d/scan-hits.txt"; : > "$report"
+  # Full scan: all Hits to scan-hits.txt, capped Hits to stdout. Category scan: stdout only, uncapped, files untouched.
+  local summary; summary=$(printf '%-9s %-20s %6s  %s' SEVERITY CATEGORY HITS FILES)
+  local full="" capped=""
   while IFS=$'\t' read -r sev cat re note; do
     [[ -z "$sev" || "$sev" == \#* ]] && continue
     [[ -n "$only" && "$cat" != "$only" ]] && continue
@@ -241,19 +242,25 @@ cmd_scan() {
     local count; count=$(printf '%s' "$hits" | grep -c . || true)
     local files; files=$(printf '%s\n' "$hits" | cut -d: -f1 | grep . | sort -u | wc -l)
     (( count == 0 )) && [[ -z "$classhits" ]] && continue
-    printf '%-9s %-20s %6s  %s\n' "$sev" "$cat" "$count" "$files" >> "$d/scan-summary.txt"
-    {
-      printf '\n### [%s] %s: %s\n' "$sev" "$cat" "$note"
-      printf '%s\n' "$hits" | grep . | head -n "$HITS_PER_PATTERN"
-      (( count > HITS_PER_PATTERN )) && echo "... $((count - HITS_PER_PATTERN)) more (scan $1 $cat writes them all to scan-hits.txt)"
-      [[ -n "$classhits" ]] && { echo "class files whose constants match:"; printf '%s\n' "$classhits" | head -15 | sed 's/^/  /'; }
-    } >> "$report"
+    summary+=$'\n'$(printf '%-9s %-20s %6s  %s' "$sev" "$cat" "$count" "$files")
+    local head; head=$(printf '\n### [%s] %s: %s' "$sev" "$cat" "$note")
+    local cls=""; [[ -n "$classhits" ]] && cls=$'class files whose constants match:\n'$(printf '%s\n' "$classhits" | head -15 | sed 's/^/  /')
+    local all; all=$(printf '%s\n' "$hits" | grep .)
+    full+="$head"$'\n'"${all:+$all$'\n'}${cls:+$cls$'\n'}"
+    [[ -n "$only" ]] && continue
+    local top; top=$(printf '%s\n' "$all" | grep . | head -n "$HITS_PER_PATTERN")
+    (( count > HITS_PER_PATTERN )) && top+=$'\n'"... $((count - HITS_PER_PATTERN)) more in .mcscan/${1%.jar}/scan-hits.txt (or ./mcscan scan ${1%.jar} $cat)"
+    capped+="$head"$'\n'"${top:+$top$'\n'}${cls:+$cls$'\n'}"
   done < "$PATTERNS"
 
+  if [[ -z "$only" ]]; then
+    printf '%s\n' "$summary" > "$d/scan-summary.txt"
+    printf '%s' "$full" > "$d/scan-hits.txt"
+  fi
   hr "summary (most severe first)"
-  cat "$d/scan-summary.txt"
+  printf '%s\n' "$summary"
   hr "hits"
-  if [[ -n "$only" ]]; then cat "$report"; else head -c 60000 "$report"; (( $(wc -c < "$report") > 60000 )) && echo "... truncated; full list in .mcscan/${1%.jar}/scan-hits.txt"; fi
+  if [[ -n "$only" ]]; then printf '%s' "$full"; else printf '%s' "${capped:0:60000}"; (( ${#capped} > 60000 )) && echo "... truncated; full list in .mcscan/${1%.jar}/scan-hits.txt"; fi
   echo; echo "hits are leads, not verdicts: open each file and decide what the code actually does"
 }
 

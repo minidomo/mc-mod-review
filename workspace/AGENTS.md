@@ -10,7 +10,7 @@ A PreToolUse hook enforces these limits. A blocked call is not a bug, so don't t
   - `./mcscan extract <file.jar>`: hashes, zip-slip and zip-bomb checks, unpack (and nested jars) into `.mcscan/<name>/raw` and `.mcscan/<name>/nested`
   - `./mcscan inventory <name>`: metadata, entrypoints, manifests, mixins, service loaders, obfuscation, binaries, mismatched or high-entropy files
   - `./mcscan decompile <name>`: Vineflower output in `.mcscan/<name>/src/<label>/`
-  - `./mcscan scan <name> [category]`: pattern scan. The full list goes to `.mcscan/<name>/scan-hits.txt`
+  - `./mcscan scan <name> [category]`: pattern scan. Without a category it prints at most 25 Hits per pattern and writes all Hits to `.mcscan/<name>/scan-hits.txt`; with a category it prints all of that category's Hits and writes no files
   - `./mcscan javap <name> <class>`: bytecode listing. Write `~` for `$` (`Foo~1` = `Foo$1`)
   - `./mcscan strings <name> <path>`: strings from one extracted file, path relative to `.mcscan/<name>/`
 - Read, Grep, Glob inside this folder. Write only under `reports/`.
