@@ -1,6 +1,6 @@
 # Isolated toolbox the mod-reviewer agents use to unpack, decompile and grep
 # untrusted Minecraft mod jars. The agent runs it with no network, a read-only
-# root filesystem and every Linux capability dropped (see mc-mod-reviewer.yaml).
+# root filesystem and every Linux capability dropped (see workspace/mcscan).
 #
 #   docker build -t mcscan:latest scanner
 #
