@@ -209,7 +209,7 @@ cmd_decompile() {
     if (( n == 0 )); then echo "$label: no classes, skipped"; continue; fi
     mkdir -p "$d/src/$label"
     local start=$SECONDS
-    timeout 900 java -Xmx2g -jar "$VF" --silent -dgs=1 -ren=0 "$jar" "$d/src/$label" > "$d/src/$label.log" 2>&1
+    timeout 900 java -Xmx2g -jar "$VF" --silent "$jar" "$d/src/$label" > "$d/src/$label.log" 2>&1
     local rc=$?
     find "$d/src/$label" -type f ! -name '*.java' -delete   # resources are scanned in raw/
     local out; out=$(find "$d/src/$label" -name '*.java' | wc -l)
@@ -283,14 +283,6 @@ cmd_strings() {
   echo "# $rel ($(file -b "$f"))"
   strings -a -n 6 "$f" | cut -c1-400 | head -n 3000
 }
-
-# Docker Agent passes tool arguments as environment variables, which the
-# agent config forwards with `docker run -e name -e target -e category`.
-# They never pass through the host shell. Positional arguments still work for
-# manual use.
-set -- "${1:-}" "${2:-${name:-}}" "${3:-${target:-${category:-}}}"
-[[ -n "$3" ]] || set -- "$1" "$2"
-[[ -n "$2" ]] || set -- "$1"
 
 case "${1:-}" in
   list)      cmd_list ;;
