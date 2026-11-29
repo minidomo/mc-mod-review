@@ -8,8 +8,8 @@
 //   - Write / Edit: only inside reports/
 //   - Agent, TodoWrite: allowed
 //   - everything else (web, MCP, notebooks, skills, ...): denied
-// settings.json runs it as `node guard.mjs || exit 2`, so a crash, or node
-// being missing, also blocks the call.
+// settings.json runs it with `onFailure: "block"`, so a crash, a timeout, or
+// node being missing also blocks the call.
 import fs from "node:fs";
 import path from "node:path";
 
@@ -35,7 +35,8 @@ try {
 
 const tool = input.tool_name ?? "";
 const args = input.tool_input ?? {};
-const root = fs.realpathSync(process.env.CLAUDE_PROJECT_DIR || input.cwd || process.cwd());
+const base = path.resolve(process.env.CLAUDE_PROJECT_DIR || input.cwd || process.cwd());
+const root = fs.realpathSync(base);
 
 // Resolve a path the way the OS will: absolute, with every symlink followed.
 // For a path that doesn't exist yet, resolve the nearest existing parent.
@@ -50,9 +51,17 @@ function real(p) {
   }
   return path.join(fs.realpathSync(abs), ...tail);
 }
-const inside = (p, dir) => {
-  const rel = path.relative(dir, real(p));
+const within = (abs, dir) => {
+  const rel = path.relative(dir, abs);
   return rel === "" || (!rel.startsWith("..") && !path.isAbsolute(rel));
+};
+// Check lexically first (against the project dir as given and its realpath) so
+// UNC, device and other-drive paths are denied without touching them: Windows
+// would try an SMB connection and stall past the hook timeout.
+const inside = (p, sub = "") => {
+  const abs = path.resolve(input.cwd || root, p);
+  if (!within(abs, path.join(base, sub)) && !within(abs, path.join(root, sub))) return false;
+  return within(real(abs), path.join(root, sub));
 };
 
 const SCANNER = /^\.\/mcscan (list|extract|inventory|decompile|scan|javap|strings)( [A-Za-z0-9][A-Za-z0-9._+~\/-]*){0,2}$/;
@@ -74,14 +83,14 @@ switch (tool) {
           deny(`${tool} patterns must be relative to the workspace and must not use '..'.`);
       }
     }
-    if (inside(p, root)) allow();
+    if (inside(p)) allow();
     deny(`${tool} is limited to the review workspace; '${p}' is outside it.`);
   }
   case "Write":
   case "Edit":
   case "MultiEdit": {
     const p = args.file_path ?? "";
-    if (p && inside(p, path.join(root, "reports"))) allow();
+    if (p && inside(p, "reports")) allow();
     deny(`writing is only allowed under reports/; '${p}' is not.`);
   }
   case "Agent":
