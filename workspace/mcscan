@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Runs the mcscan toolbox (../scanner) in an isolated container against the
+# jars in this folder. No network, read-only root filesystem, no capabilities,
+# non-root user. This folder is mounted read-only. Only .mcscan/ is writable.
+#   ./mcscan list | extract <jar> | inventory <name> | decompile <name>
+#           | scan <name> [category] | javap <name> <class> | strings <name> <path>
+set -euo pipefail
+cd "$(dirname "$0")"
+mkdir -p .mcscan
+export MSYS_NO_PATHCONV=1
+exec docker run --rm --network none --read-only --tmpfs "/tmp:rw,size=512m" \
+  --cap-drop ALL --security-opt no-new-privileges --pids-limit 256 --memory 3g \
+  -v ./.mcscan:/work -v .:/in:ro mcscan:latest "$@"
