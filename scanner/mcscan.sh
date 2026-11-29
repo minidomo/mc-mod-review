@@ -66,7 +66,7 @@ zip_guard() {
 }
 
 cmd_list() {
-  find "$IN" -maxdepth 2 -type f \( -iname '*.jar' -o -iname '*.zip' \) -not -path '*/.mcscan/*' -printf '%P\t%s bytes\n' | sort
+  find "$IN" -maxdepth 1 -type f \( -iname '*.jar' -o -iname '*.zip' \) -printf '%P\t%s bytes\n' | sort
 }
 
 cmd_extract() {
