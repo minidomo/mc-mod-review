@@ -12,7 +12,7 @@ scanner/                    the mcscan container image
   Dockerfile                JDK 25, Vineflower decompiler (checksum-verified), ripgrep, file, binutils
   mcscan.sh                 extract / inventory / decompile / scan / javap / strings
   patterns.tsv              risky-pattern rules used by scan
-workspace/                  run reviews from here; put jars here
+workspace/                  run reviews from here; put jars directly here (no subfolders)
   AGENTS.md                 review instructions and report format
   .claude/agents/           mod-code-analyst, mod-artifact-analyst subagents
   .claude/settings.json     PreToolUse guard hook (+ deny rules, claudeMdExcludes)
